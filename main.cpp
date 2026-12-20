@@ -40,15 +40,17 @@ int main(int argc, char* argv[])
         Config config{argv[1]};
         udp::Socket socket{};
 
+        std::vector<std::unique_ptr<Client>> clients{};
+        clients.reserve(config.GetUdpEntries().size() + config.GetSerialEntries().size());
+
         for ([[maybe_unused]] const auto& entry : config.GetUdpEntries())
         {
-            // TODO: добавьте клиента (используйте объект socket)
+            clients.push_back(std::make_unique<UdpClient>(socket, entry.address));
         }
 
         for ([[maybe_unused]] const auto& entry : config.GetSerialEntries())
         {
-            // TODO: добавьте клиента (для каждого клиента создавайте
-            // новые объекты serial::Device)
+             clients.push_back(std::make_unique<SerialClient>(entry.device));
         }
 
         std::string input{};
@@ -56,7 +58,13 @@ int main(int argc, char* argv[])
         {
             input.push_back('\n');
 
-            // TODO: отправьте всем клиентам
+            for (const auto& client : clients)
+            {
+                if (!client->Send(input))
+                {
+                    std::cerr << "Failed to send message to a client\n";
+                }
+            }
         }
         return EXIT_SUCCESS;
     }
